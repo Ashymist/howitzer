@@ -1,0 +1,6 @@
+"howitzer" {
+    "base"          "base"
+    "title"         "Howitzer"
+    "maps"          ""
+    "menusystem"    "1"
+}
