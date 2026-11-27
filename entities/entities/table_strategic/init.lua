@@ -24,6 +24,7 @@ function ENT:SpawnFunction(ply, tr, ClassName)
 	ent:Spawn()
 	ent:Activate()
 	
+	
 	return ent
 end
 
@@ -32,5 +33,5 @@ function ENT:use(activator, caller)
 end
 
 function ENT:Think()
-
+	
 end
