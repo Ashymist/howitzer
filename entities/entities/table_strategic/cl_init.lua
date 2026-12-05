@@ -1,5 +1,50 @@
 include("shared.lua")
 
+local camPos = nil
+local strategicActive = false
+
+net.Receive("start_strategic_view", function(len)
+    camPos = net.ReadVector()
+    strategicActive = true
+    print("vector received is ", camPos)
+end)
+
+hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
+    if not strategicActive then return end
+	local view = {
+		origin = camPos,
+		angles = Angle(90,0,0),
+		fov = fov,
+		drawviewer = true
+	}
+	return view
+end )
+
+function ENT:Think()
+    local ply = LocalPlayer()
+
+    if strategicActive and ply:KeyDown(IN_ATTACK2) then 
+        strategicActive = false
+        net.Start("stop_strategic_view")
+        net.SendToServer()
+    end
+    
+    if strategicActive then 
+        if ply:KeyDown(IN_FORWARD) then 
+            camPos = camPos + Vector(0.3,0,0)
+        end
+        if ply:KeyDown(IN_BACK) then 
+            camPos = camPos + Vector(-0.3,0,0)
+        end
+        if ply:KeyDown(IN_MOVELEFT) then 
+            camPos = camPos + Vector(0,0.3,0)
+        end
+        if ply:KeyDown(IN_MOVERIGHT) then 
+            camPos = camPos + Vector(0,-0.3,0)
+        end
+    end
+end
+
 function GetRotatedVector(vector, angle)
     degrees = math.rad(angle)
 
@@ -50,7 +95,6 @@ function DrawGrid(matrix)
     for row = 1, #matrix do 
         startPoint = 1
         endPoint = #matrix[row]
-		print("drawing")
         render.DrawLine(matrix[row][startPoint], matrix[row][endPoint], Color(255,255,255), false)
     end
 
@@ -82,3 +126,4 @@ function ENT:Draw()
     matrix = CreateGridPoints(origin, normalizedCorner2, rotation, 5)
     DrawGrid(matrix)
 end
+

@@ -3,6 +3,13 @@ AddCSLuaFile("shared.lua")
 
 include("shared.lua")
 
+util.AddNetworkString( "start_strategic_view" )
+util.AddNetworkString( "stop_strategic_view" )
+
+net.Receive("stop_strategic_view", function(len,ply)
+    ply:Freeze(false)
+end)
+
 function ENT:Initialize()
 	self:SetModel("models/props_interiors/table_cafeteria.mdl")
 	self:PhysicsInit(SOLID_VPHYSICS)
@@ -28,8 +35,15 @@ function ENT:SpawnFunction(ply, tr, ClassName)
 	return ent
 end
 
-function ENT:use(activator, caller)
+function ENT:Use(activator, caller)
+	print("i am used")
+	net.Start("start_strategic_view")
+	net.WriteVector(self:GetPos()+Vector(0,0,80))
+	net.Send(activator)
 
+	phys = self:GetPhysicsObject()
+	phys:EnableMotion(false)
+	activator:Freeze(true)
 end
 
 function ENT:Think()
