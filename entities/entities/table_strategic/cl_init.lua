@@ -1,13 +1,84 @@
 include("shared.lua")
 
+function GetRotatedVector(vector, angle)
+    degrees = math.rad(angle)
+
+    local x = vector.x
+    local y = vector.y
+    local z = vector.z
+
+    return Vector(x*math.cos(degrees)-y*math.sin(degrees), 
+                                x*math.sin(degrees)+y*math.cos(degrees),
+                                z)
+end
+
+function CreateGridPoints(origin, normalizedTopLeftCorner, angle, rows)
+    local columns = rows
+
+	local matrix = {}
+
+    for i = 1, rows+1 do 
+        matrix[i] = {}
+    end
+
+    height = normalizedTopLeftCorner.Y*2
+    width = math.abs(normalizedTopLeftCorner.X)*2
+
+    heightStep = height/rows+1
+    widthStep = width/columns+1
+
+    pointPos = normalizedTopLeftCorner
+    for i = 1, rows+1 do
+        for j =1, columns+1 do
+            matrix[i][j] = pointPos
+            pointPos = pointPos + Vector(widthStep,0,0)
+        end
+        pointPos = normalizedTopLeftCorner + Vector(0, -i * heightStep)
+    end
+
+    for i = 1, rows+1 do
+        for j =1, columns+1 do
+            matrix[i][j] = origin + GetRotatedVector(matrix[i][j], angle)
+        end
+    end
+
+    return matrix
+end
+
+function DrawGrid(matrix)
+
+    for row = 1, #matrix do 
+        startPoint = 1
+        endPoint = #matrix[row]
+		print("drawing")
+        render.DrawLine(matrix[row][startPoint], matrix[row][endPoint], Color(255,255,255), false)
+    end
+
+    for column = 1, #matrix[1] do 
+        startPoint = 1
+        endPoint = #matrix
+        render.DrawLine(matrix[startPoint][column], matrix[endPoint][column], Color(255,255,255), false)
+    end
+end
+
+
+
 function ENT:Draw()
 	self:DrawModel()
-	local pos = self:GetPos()
+	local origin = self:GetPos()
 	local angle = self:GetAngles()
-	local size = Vector(1,1,1)
-	cornerPos1 = Vector(-26,-26,36.1)
-	cornerPos2 = Vector(26,26,36.1)
-	local color = Color(150,0,0,255)
-	render.SetColorMaterial()
-	render.DrawBox(pos,angle,cornerPos1,cornerPos2,color)
+
+    local rotation = angle.y
+    
+    local normalizedCorner1 = Vector(26,27,36.3)
+    local normalizedCorner2 = Vector(-26,27,36.3)
+
+    cornerPos1 = origin + GetRotatedVector(normalizedCorner1, rotation)
+    cornerPos2 = origin + GetRotatedVector(normalizedCorner2, rotation)
+    
+    render.DrawLine(origin, cornerPos1, Color(255,255,255), true)
+    render.DrawLine(origin, cornerPos2, Color(255,0,0), true)
+
+    matrix = CreateGridPoints(origin, normalizedCorner2, rotation, 5)
+    DrawGrid(matrix)
 end
