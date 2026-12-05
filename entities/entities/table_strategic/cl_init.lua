@@ -24,8 +24,8 @@ function CreateGridPoints(origin, normalizedTopLeftCorner, angle, rows)
     height = normalizedTopLeftCorner.Y*2
     width = math.abs(normalizedTopLeftCorner.X)*2
 
-    heightStep = height/rows+1
-    widthStep = width/columns+1
+    heightStep = height/rows
+    widthStep = width/columns
 
     pointPos = normalizedTopLeftCorner
     for i = 1, rows+1 do
