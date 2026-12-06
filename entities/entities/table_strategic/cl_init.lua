@@ -6,6 +6,14 @@ local tableOrigin = nil
 local strategicActive = false
 local camAngles = Angle(0,0,0)
 local tableHeight = 40
+local matrix = nil
+
+local arrowStart = nil
+local arrowEnd = nil
+local drawingArrow = false
+local arrows = {}
+
+local activeUndo = false
 
 net.Receive("start_strategic_view", function(len)
     camAngles = Angle(0,0,0)
@@ -16,6 +24,10 @@ net.Receive("start_strategic_view", function(len)
     camAngles = camAngles + Angle(0,LocalPlayer():GetAngles().y,0) + Angle(70,0,0)
     print(camAngles)
     gui.EnableScreenClicker(true)
+end)
+
+net.Receive("send_matrix_data", function(len)
+    matrix = net.ReadTable(false)
 end)
 
 hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
@@ -75,19 +87,16 @@ hook.Add( "PlayerBindPress", "PlayerBindPressExample", function( ply, bind, pres
     if  string.find( bind, "invprev" ) and strategicActive  then
 		return true
 	end
+    if  string.find( bind, "undo" ) and strategicActive  then
+        if activeUndo then 
+            table.remove(arrows)
+            activeUndo = false
+        end
+		return true
+	end
 end )
 
-function GetRotatedVector(vector, angle)
-    degrees = math.rad(angle)
 
-    local x = vector.x
-    local y = vector.y
-    local z = vector.z
-
-    return Vector(x*math.cos(degrees)-y*math.sin(degrees), 
-                                x*math.sin(degrees)+y*math.cos(degrees),
-                                z)
-end
 
 hook.Add("Think","bran", function()
     local ply = LocalPlayer()
@@ -124,76 +133,87 @@ hook.Add("Think","bran", function()
             camAngles = camAngles + Angle(0,0.7,0)
             print(camAngles)
         end
+
+        if not input.IsKeyDown(KEY_Z) then 
+            activeUndo = true
+        end
     end
 end)
 
-function CreateGridPoints(origin, normalizedTopLeftCorner, angle, rows)
-    local columns = rows
 
-	local matrix = {}
-
-    for i = 1, rows+1 do 
-        matrix[i] = {}
-    end
-
-    height = normalizedTopLeftCorner.Y*2
-    width = math.abs(normalizedTopLeftCorner.X)*2
-
-    heightStep = height/rows
-    widthStep = width/columns
-
-    pointPos = normalizedTopLeftCorner
-    for i = 1, rows+1 do
-        for j =1, columns+1 do
-            matrix[i][j] = pointPos
-            pointPos = pointPos + Vector(widthStep,0,0)
-        end
-        pointPos = normalizedTopLeftCorner + Vector(0, -i * heightStep)
-    end
-
-    for i = 1, rows+1 do
-        for j =1, columns+1 do
-            matrix[i][j] = origin + GetRotatedVector(matrix[i][j], angle)
-        end
-    end
-
-    return matrix
-end
 
 function DrawGrid(matrix)
 
-    for row = 1, #matrix do 
+    for row = 1, #matrix, 10 do 
         startPoint = 1
         endPoint = #matrix[row]
         render.DrawLine(matrix[row][startPoint], matrix[row][endPoint], Color(255,255,255), false)
     end
 
-    for column = 1, #matrix[1] do 
+    for column = 1, #matrix[1],10 do 
         startPoint = 1
         endPoint = #matrix
         render.DrawLine(matrix[startPoint][column], matrix[endPoint][column], Color(255,255,255), false)
     end
 end
 
+hook.Add("GUIMousePressed", "mouse_pressed", function(mouseCode, aimVector)
+    if not strategicActive then return end
+    local mouseX, mouseY = input.GetCursorPos()
+    local direction = gui.ScreenToVector(mouseX, mouseY)
+
+    local tr = util.TraceLine( {
+            start = camPos,
+            endpos = camPos + direction * 10000,
+            filter = LocalPlayer()
+        } )
+
+    arrowStart = tr.HitPos
+    drawingArrow = true
+end)
+
+hook.Add("GUIMouseReleased", "mouse_released", function(mouseCode, aimVector)
+    if not strategicActive then return end
+    drawingArrow = false
+    arrows[#arrows+1] = {}
+    arrows[#arrows][1] = arrowStart
+    arrows[#arrows][2] = arrowEnd
+end)
+
+function DrawArrow(arrowStart, arrowEnd)
+    render.DrawLine(arrowStart, arrowEnd, Color(255,0,0), false)
+    distance = arrowStart:Distance(arrowEnd)
+    arrowHead = ((arrowStart - arrowEnd)/distance)
+    render.DrawLine(arrowEnd, arrowEnd + GetRotatedVector(arrowHead, 30), Color(255,0,0), false)
+    render.DrawLine(arrowEnd, arrowEnd + GetRotatedVector(arrowHead, -30), Color(255,0,0), false)
+end
+
 
 
 function ENT:Draw()
 	self:DrawModel()
-	local origin = self:GetPos()
-	local angle = self:GetAngles()
+    if matrix then DrawGrid(matrix) end
 
-    local rotation = angle.y
-    
-    local normalizedCorner1 = Vector(26,27,36.3)
-    local normalizedCorner2 = Vector(-26,27,36.3)
+    if drawingArrow then 
+        local mouseX, mouseY = input.GetCursorPos()
+        local direction = gui.ScreenToVector(mouseX, mouseY)
 
-    cornerPos1 = origin + GetRotatedVector(normalizedCorner1, rotation)
-    cornerPos2 = origin + GetRotatedVector(normalizedCorner2, rotation)
-    
-    render.DrawLine(origin, cornerPos1, Color(255,255,255), true)
-    render.DrawLine(origin, cornerPos2, Color(255,0,0), true)
+        local tr = util.TraceLine( {
+                start = camPos,
+                endpos = camPos + direction * 10000,
+                filter = LocalPlayer()
+            } )
+            
+        arrowEnd = tr.HitPos
 
-    matrix = CreateGridPoints(origin, normalizedCorner2, rotation, 5)
-    DrawGrid(matrix)
+        DrawArrow(arrowStart,arrowEnd)
+    end
+
+    if arrows then
+        for i=1, #arrows do
+            DrawArrow(arrows[i][1],arrows[i][2])
+        end
+    end
+
 end
 
