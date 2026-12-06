@@ -11,6 +11,7 @@ net.Receive("start_strategic_view", function(len)
     camPos = net.ReadVector()
     tableOrigin = net.ReadVector()
     strategicActive = true
+    gui.EnableScreenClicker(true)
 end)
 
 hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
@@ -39,24 +40,25 @@ hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, but
         strategicActive = false
         net.Start("stop_strategic_view")
         net.SendToServer()
+        gui.EnableScreenClicker(false)
     end
 
 end)
 
-hook.Add("InputMouseApply", "testMouseWheel", function(cmd, x, y, ang)
-    if strategicActive and cmd:GetMouseWheel() > 0 then
+hook.Add( "CreateMove", "fafawefafwf", function()
+	if strategicActive and input.WasMousePressed( MOUSE_WHEEL_UP)  then 
         local nextPos =  camPos + Vector(0,0,-1.5)
         if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
             camPos = nextPos
         end 
-    elseif strategicActive and cmd:GetMouseWheel() < 0 then
+    end
+    if strategicActive and input.WasMousePressed( MOUSE_WHEEL_DOWN)  then 
         local nextPos =  camPos + Vector(0,0,1.5)
         if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
             camPos = nextPos
         end 
-        
-    end 
-end)
+    end
+end )
 
 hook.Add( "PlayerBindPress", "PlayerBindPressExample", function( ply, bind, pressed )
 	if  string.find( bind, "+menu" ) and strategicActive  then
@@ -81,9 +83,6 @@ function GetRotatedVector(vector, angle)
                                 x*math.sin(degrees)+y*math.cos(degrees),
                                 z)
 end
-
-
-
 
 hook.Add("Think","bran", function()
     local ply = LocalPlayer()
