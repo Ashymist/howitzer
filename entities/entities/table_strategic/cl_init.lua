@@ -6,7 +6,6 @@ local strategicActive = false
 net.Receive("start_strategic_view", function(len)
     camPos = net.ReadVector()
     strategicActive = true
-    print("vector received is ", camPos)
 end)
 
 hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
@@ -20,30 +19,32 @@ hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
 	return view
 end )
 
-function ENT:Think()
-    local ply = LocalPlayer()
-
-    if strategicActive and ply:KeyDown(IN_ATTACK2) then 
+hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, button )
+	if strategicActive and button == KEY_F  then
         strategicActive = false
         net.Start("stop_strategic_view")
         net.SendToServer()
     end
-    
+
+end)
+
+hook.Add("Think","bran", function()
+    local ply = LocalPlayer()
     if strategicActive then 
-        if ply:KeyDown(IN_FORWARD) then 
+        if input.IsKeyDown(KEY_W) then
             camPos = camPos + Vector(0.3,0,0)
         end
-        if ply:KeyDown(IN_BACK) then 
+        if input.IsKeyDown(KEY_S) then 
             camPos = camPos + Vector(-0.3,0,0)
         end
-        if ply:KeyDown(IN_MOVELEFT) then 
+        if input.IsKeyDown(KEY_A) then 
             camPos = camPos + Vector(0,0.3,0)
         end
-        if ply:KeyDown(IN_MOVERIGHT) then 
+        if input.IsKeyDown(KEY_D) then 
             camPos = camPos + Vector(0,-0.3,0)
         end
     end
-end
+end)
 
 function GetRotatedVector(vector, angle)
     degrees = math.rad(angle)
