@@ -39,6 +39,7 @@ function ENT:Use(activator, caller)
 	print("i am used")
 	net.Start("start_strategic_view")
 	net.WriteVector(self:GetPos()+Vector(0,0,80))
+	net.WriteVector(self:GetPos())
 	net.Send(activator)
 
 	phys = self:GetPhysicsObject()

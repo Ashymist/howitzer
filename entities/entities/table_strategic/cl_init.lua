@@ -1,11 +1,15 @@
 include("shared.lua")
 
 local camPos = nil
+local tableCamBoundRadius = 100
+local tableOrigin = nil
 local strategicActive = false
 local camAngles = Angle(0,0,0)
+local tableHeight = 38
 
 net.Receive("start_strategic_view", function(len)
     camPos = net.ReadVector()
+    tableOrigin = net.ReadVector()
     strategicActive = true
 end)
 
@@ -20,6 +24,16 @@ hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
 	return view
 end )
 
+function IsVectorWithinBounds(origin, vector, r, tableHeight)
+    normalized = vector - origin
+    print(normalized:LengthSqr(), math.pow(r,2))
+    if normalized:LengthSqr() < math.pow(r,2) and normalized.Z > tableHeight then
+        return true
+    else
+        return false
+    end
+end
+
 hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, button )
 	if strategicActive and button == KEY_F  then
         strategicActive = false
@@ -30,13 +44,31 @@ hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, but
 end)
 
 hook.Add("InputMouseApply", "testMouseWheel", function(cmd, x, y, ang)
-    if strategicActive and cmd:GetMouseWheel() > 0 then 
-        camPos = camPos + Vector(0,0,-1.5)
+    if strategicActive and cmd:GetMouseWheel() > 0 then
+        local nextPos =  camPos + Vector(0,0,-1.5)
+        if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+            camPos = nextPos
+        end 
     elseif strategicActive and cmd:GetMouseWheel() < 0 then
-        camPos = camPos + Vector(0,0,1.5)
+        local nextPos =  camPos + Vector(0,0,1.5)
+        if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+            camPos = nextPos
+        end 
+        
     end 
 end)
 
+hook.Add( "PlayerBindPress", "PlayerBindPressExample", function( ply, bind, pressed )
+	if  string.find( bind, "+menu" ) and strategicActive  then
+		return true
+	end
+    if  string.find( bind, "invnext" ) and strategicActive  then
+		return true
+	end
+    if  string.find( bind, "invprev" ) and strategicActive  then
+		return true
+	end
+end )
 
 function GetRotatedVector(vector, angle)
     degrees = math.rad(angle)
@@ -51,20 +83,34 @@ function GetRotatedVector(vector, angle)
 end
 
 
+
+
 hook.Add("Think","bran", function()
     local ply = LocalPlayer()
     if strategicActive then 
         if input.IsKeyDown(KEY_W) then
-            camPos = camPos + GetRotatedVector(Vector(0.3,0,0), camAngles.y)
+            local nextPos =  camPos + GetRotatedVector(Vector(0.3,0,0), camAngles.y)
+            if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+                camPos = nextPos
+            end
         end
         if input.IsKeyDown(KEY_S) then 
-            camPos = camPos + GetRotatedVector(Vector(-0.3,0,0), camAngles.y)
+            local nextPos =  camPos + GetRotatedVector(Vector(-0.3,0,0), camAngles.y)
+            if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+                camPos = nextPos
+            end
         end
         if input.IsKeyDown(KEY_A) then 
-            camPos = camPos + GetRotatedVector(Vector(0,0.3,0), camAngles.y)
+            local nextPos =  camPos + GetRotatedVector(Vector(0,0.3,0), camAngles.y)
+            if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+                camPos = nextPos
+            end
         end
-        if input.IsKeyDown(KEY_D) then 
-            camPos = camPos + GetRotatedVector(Vector(0,-0.3,0), camAngles.y)
+        if input.IsKeyDown(KEY_D) then
+            local nextPos =  camPos + GetRotatedVector(Vector(0,-0.3,0), camAngles.y)
+            if IsVectorWithinBounds(tableOrigin, nextPos, tableCamBoundRadius, tableHeight) then
+                camPos = nextPos
+            end
         end
         if input.IsKeyDown(KEY_E) then 
             camAngles = camAngles + Angle(0,-0.7,0)
