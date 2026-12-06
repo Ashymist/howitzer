@@ -2,6 +2,7 @@ include("shared.lua")
 
 local camPos = nil
 local strategicActive = false
+local camAngles = Angle(0,0,0)
 
 net.Receive("start_strategic_view", function(len)
     camPos = net.ReadVector()
@@ -12,7 +13,7 @@ hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
     if not strategicActive then return end
 	local view = {
 		origin = camPos,
-		angles = Angle(90,0,0),
+		angles = Angle(90,0,0)+camAngles,
 		fov = fov,
 		drawviewer = true
 	}
@@ -28,23 +29,6 @@ hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, but
 
 end)
 
-hook.Add("Think","bran", function()
-    local ply = LocalPlayer()
-    if strategicActive then 
-        if input.IsKeyDown(KEY_W) then
-            camPos = camPos + Vector(0.3,0,0)
-        end
-        if input.IsKeyDown(KEY_S) then 
-            camPos = camPos + Vector(-0.3,0,0)
-        end
-        if input.IsKeyDown(KEY_A) then 
-            camPos = camPos + Vector(0,0.3,0)
-        end
-        if input.IsKeyDown(KEY_D) then 
-            camPos = camPos + Vector(0,-0.3,0)
-        end
-    end
-end)
 
 function GetRotatedVector(vector, angle)
     degrees = math.rad(angle)
@@ -57,6 +41,31 @@ function GetRotatedVector(vector, angle)
                                 x*math.sin(degrees)+y*math.cos(degrees),
                                 z)
 end
+
+
+hook.Add("Think","bran", function()
+    local ply = LocalPlayer()
+    if strategicActive then 
+        if input.IsKeyDown(KEY_W) then
+            camPos = camPos + GetRotatedVector(Vector(0.3,0,0), camAngles.y)
+        end
+        if input.IsKeyDown(KEY_S) then 
+            camPos = camPos + GetRotatedVector(Vector(-0.3,0,0), camAngles.y)
+        end
+        if input.IsKeyDown(KEY_A) then 
+            camPos = camPos + GetRotatedVector(Vector(0,0.3,0), camAngles.y)
+        end
+        if input.IsKeyDown(KEY_D) then 
+            camPos = camPos + GetRotatedVector(Vector(0,-0.3,0), camAngles.y)
+        end
+        if input.IsKeyDown(KEY_E) then 
+            camAngles = camAngles + Angle(0,-0.7,0)
+        end
+        if input.IsKeyDown(KEY_Q) then 
+            camAngles = camAngles + Angle(0,0.7,0)
+        end
+    end
+end)
 
 function CreateGridPoints(origin, normalizedTopLeftCorner, angle, rows)
     local columns = rows
