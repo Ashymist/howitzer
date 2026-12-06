@@ -29,6 +29,14 @@ hook.Add( "PlayerButtonDown", "PlayerButtonDownWikiExample2", function( ply, but
 
 end)
 
+hook.Add("InputMouseApply", "testMouseWheel", function(cmd, x, y, ang)
+    if strategicActive and cmd:GetMouseWheel() > 0 then 
+        camPos = camPos + Vector(0,0,-1.5)
+    elseif strategicActive and cmd:GetMouseWheel() < 0 then
+        camPos = camPos + Vector(0,0,1.5)
+    end 
+end)
+
 
 function GetRotatedVector(vector, angle)
     degrees = math.rad(angle)
