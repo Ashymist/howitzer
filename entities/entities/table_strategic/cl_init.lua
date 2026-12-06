@@ -5,7 +5,7 @@ local tableCamBoundRadius = 100
 local tableOrigin = nil
 local strategicActive = false
 local camAngles = Angle(0,0,0)
-local tableHeight = 38
+local tableHeight = 40
 
 net.Receive("start_strategic_view", function(len)
     camAngles = Angle(0,0,0)
@@ -13,7 +13,7 @@ net.Receive("start_strategic_view", function(len)
     tableOrigin = net.ReadVector()
     strategicActive = true
     print(LocalPlayer():GetAngles().y)
-    camAngles = camAngles + Angle(0,LocalPlayer():GetAngles().y,0) + Angle(90,0,0)
+    camAngles = camAngles + Angle(0,LocalPlayer():GetAngles().y,0) + Angle(70,0,0)
     print(camAngles)
     gui.EnableScreenClicker(true)
 end)
