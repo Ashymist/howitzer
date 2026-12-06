@@ -8,9 +8,13 @@ local camAngles = Angle(0,0,0)
 local tableHeight = 38
 
 net.Receive("start_strategic_view", function(len)
+    camAngles = Angle(0,0,0)
     camPos = net.ReadVector()
     tableOrigin = net.ReadVector()
     strategicActive = true
+    print(LocalPlayer():GetAngles().y)
+    camAngles = camAngles + Angle(0,LocalPlayer():GetAngles().y,0) + Angle(90,0,0)
+    print(camAngles)
     gui.EnableScreenClicker(true)
 end)
 
@@ -18,10 +22,11 @@ hook.Add( "CalcView", "StrategicView", function( ply, pos, angles, fov )
     if not strategicActive then return end
 	local view = {
 		origin = camPos,
-		angles = Angle(90,0,0)+camAngles,
+		angles = camAngles,
 		fov = fov,
 		drawviewer = true
 	}
+    
 	return view
 end )
 
@@ -113,9 +118,11 @@ hook.Add("Think","bran", function()
         end
         if input.IsKeyDown(KEY_E) then 
             camAngles = camAngles + Angle(0,-0.7,0)
+            print(camAngles)
         end
         if input.IsKeyDown(KEY_Q) then 
             camAngles = camAngles + Angle(0,0.7,0)
+            print(camAngles)
         end
     end
 end)
