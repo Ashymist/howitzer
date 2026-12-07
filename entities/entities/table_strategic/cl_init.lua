@@ -6,6 +6,8 @@ local tableOrigin = nil
 local strategicActive = false
 local camAngles = Angle(0,0,0)
 local tableHeight = 40
+local tableCorner = nil
+local tableAngles = nil
 local matrix = nil
 
 local arrowStart = nil
@@ -13,12 +15,16 @@ local arrowEnd = nil
 local drawingArrow = false
 local arrows = {}
 
+local subGridMousePos = nil
+
 local activeUndo = false
 
 net.Receive("start_strategic_view", function(len)
     camAngles = Angle(0,0,0)
     camPos = net.ReadVector()
     tableOrigin = net.ReadVector()
+    tableCorner = net.ReadVector()
+    tableAngles = net.ReadAngle()
     strategicActive = true
     print(LocalPlayer():GetAngles().y)
     camAngles = camAngles + Angle(0,LocalPlayer():GetAngles().y,0) + Angle(70,0,0)
@@ -147,13 +153,13 @@ function DrawGrid(matrix)
     for row = 1, #matrix, 10 do 
         startPoint = 1
         endPoint = #matrix[row]
-        render.DrawLine(matrix[row][startPoint], matrix[row][endPoint], Color(255,255,255), false)
+        render.DrawLine(matrix[row][startPoint], matrix[row][endPoint], Color(255,255,255,40), false)
     end
 
     for column = 1, #matrix[1],10 do 
         startPoint = 1
         endPoint = #matrix
-        render.DrawLine(matrix[startPoint][column], matrix[endPoint][column], Color(255,255,255), false)
+        render.DrawLine(matrix[startPoint][column], matrix[endPoint][column], Color(255,255,255,40), false)
     end
 end
 
@@ -188,6 +194,21 @@ function DrawArrow(arrowStart, arrowEnd)
     render.DrawLine(arrowEnd, arrowEnd + GetRotatedVector(arrowHead, -30), Color(255,0,0), false)
 end
 
+function GetSubGridSquare(subGridMousePos, origin, normalizedCorner, cellSize , angle)
+    normalizedMousePos = GetRotatedVector(subGridMousePos - origin, -angle)
+    gridColumn = math.Clamp(math.floor(math.abs(normalizedMousePos.X - normalizedCorner.X) / cellSize)+1,1,51)
+    gridRow = math.Clamp(math.floor(math.abs(normalizedCorner.Y - normalizedMousePos.Y) / cellSize)+2,1,51)
+    return gridRow, gridColumn
+end
+
+function DrawSubGridSquare(gridRow,gridColumn, matrix)
+    
+    render.DrawLine(matrix[gridRow][gridColumn],matrix[gridRow-1][gridColumn], Color(255,255,255), false)
+    render.DrawLine(matrix[gridRow-1][gridColumn],matrix[gridRow-1][gridColumn+1], Color(255,255,255), false)
+    render.DrawLine(matrix[gridRow-1][gridColumn+1],matrix[gridRow][gridColumn+1], Color(255,255,255), false)
+    render.DrawLine(matrix[gridRow][gridColumn+1],matrix[gridRow][gridColumn], Color(255,255,255), false)
+end
+
 
 
 function ENT:Draw()
@@ -208,6 +229,26 @@ function ENT:Draw()
 
         DrawArrow(arrowStart,arrowEnd)
     end
+
+    if strategicActive then
+        local mouseX, mouseY = input.GetCursorPos()
+        local direction = gui.ScreenToVector(mouseX, mouseY)
+
+        local tr = util.TraceLine( {
+                start = camPos,
+                endpos = camPos + direction * 10000,
+                filter = LocalPlayer()
+            } )
+            
+        subGridMousePos = tr.HitPos
+        if math.abs(tableOrigin.Z+tableHeight - subGridMousePos.Z) < 20 then 
+            local gridRow, gridColumn = GetSubGridSquare(subGridMousePos, tableOrigin, tableCorner, (tableCorner.X*-2)/50, tableAngles.y)
+            DrawSubGridSquare(gridRow, gridColumn, matrix)
+        end
+        
+        
+    end
+
 
     if arrows then
         for i=1, #arrows do

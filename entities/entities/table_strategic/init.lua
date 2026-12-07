@@ -7,6 +7,8 @@ util.AddNetworkString( "start_strategic_view" )
 util.AddNetworkString( "stop_strategic_view" )
 util.AddNetworkString("send_matrix_data")
 
+local normalizedCorner2 = Vector(-26,26,36.3)
+
 net.Receive("stop_strategic_view", function(len,ply)
     ply:Freeze(false)
 end)
@@ -39,9 +41,12 @@ end
 
 function ENT:Use(activator, caller)
 	print("i am used")
+    local angle = self:GetAngles()
 	net.Start("start_strategic_view")
 	net.WriteVector(self:GetPos()+Vector(0,0,80))
 	net.WriteVector(self:GetPos())
+    net.WriteVector(normalizedCorner2)
+    net.WriteAngle(angle)
 	net.Send(activator)
 
 	phys = self:GetPhysicsObject()
@@ -89,7 +94,7 @@ function ENT:Think()
     local rotation = angle.y
     
     local normalizedCorner1 = Vector(26,27,36.3)
-    local normalizedCorner2 = Vector(-26,27,36.3)
+    
 
     cornerPos1 = origin + GetRotatedVector(normalizedCorner1, rotation)
     cornerPos2 = origin + GetRotatedVector(normalizedCorner2, rotation)
