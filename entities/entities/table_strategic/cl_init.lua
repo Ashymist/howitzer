@@ -244,11 +244,14 @@ function ENT:Draw()
         if math.abs(tableOrigin.Z+tableHeight - subGridMousePos.Z) < 20 then 
             local gridRow, gridColumn = GetSubGridSquare(subGridMousePos, tableOrigin, tableCorner, (tableCorner.X*-2)/50, tableAngles.y)
             DrawSubGridSquare(gridRow, gridColumn, matrix)
+
+            cam.Start3D2D(matrix[gridRow][gridColumn], tableAngles, 0.03)
+                draw.SimpleText( gridRow-2 .. ":" .. gridColumn-1, "DermaDefault", 0,0, color_white )
+            cam.End3D2D()
         end
         
         
     end
-
 
     if arrows then
         for i=1, #arrows do
