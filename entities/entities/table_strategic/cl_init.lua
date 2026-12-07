@@ -246,7 +246,7 @@ function ENT:Draw()
             DrawSubGridSquare(gridRow, gridColumn, matrix)
 
             cam.Start3D2D(matrix[gridRow][gridColumn], tableAngles, 0.03)
-                draw.SimpleText( gridRow-2 .. ":" .. gridColumn-1, "DermaDefault", 0,0, color_white )
+                draw.SimpleText( math.fmod((gridRow-2),10) .. ":" .. math.fmod((gridColumn-1),10), "DermaDefault", 0,0, color_white )
             cam.End3D2D()
         end
         
